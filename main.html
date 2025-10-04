@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>內耗人格四型測驗 (40題)</title>
+    <!-- 引入 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 設定 Inter 字體，以及優美的中文字體 fallback */
+        :root {
+            font-family: 'Inter', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+        }
+        /* 隱藏預設的 radio button，使用自定義樣式 */
+        input[type='radio'] {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            display: none;
+        }
+        /* 選擇標籤的樣式 */
+        .option-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 0.5rem; /* rounded-lg */
+            border-width: 2px; /* border-2 */
+            transition: all 0.2s;
+            padding: 0.5rem 0.25rem;
+            text-align: center;
+            height: 100%;
+        }
+        /* 選中狀態的樣式 */
+        input[type='radio']:checked + .option-label {
+            background-color: #3b82f6; /* blue-500 */
+            border-color: #3b82f6; /* blue-500 */
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+        /* 滑鼠懸停/未選中狀態的樣式 */
+        .option-label:hover {
+            border-color: #93c5fd; /* blue-300 */
+        }
+        /* RWD 網格調整 */
+        .grid-options {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 0.5rem;
+        }
+        /* 結果區塊的顏色定義 */
+        .type-F { background-color: #fef3c7; border-color: #fcd34d; } /* 討好型: 淺黃 */
+        .type-H { background-color: #d1fae5; border-color: #34d399; } /* 高功能型: 淺綠 */
+        .type-D { background-color: #fee2e2; border-color: #f87171; } /* 疏遠型: 淺紅 */
+        .type-C { background-color: #e0f2fe; border-color: #38bdf8; } /* 對抗型: 淺藍 */
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen p-4 sm:p-8 flex justify-center">
+
+    <div id="app" class="w-full max-w-4xl bg-white shadow-2xl rounded-xl p-6 sm:p-10">
+
+        <!-- 標題區塊 -->
+        <header class="text-center mb-10">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-blue-800 mb-2">內耗人格四型測驗 (40題)</h1>
+            <p class="text-gray-600 text-lg">請根據您最近三個月的真實狀態，針對每一題勾選最符合您的選項。</p>
+            <div id="quiz-intro" class="mt-4 p-4 bg-blue-50 border-l-4 border-blue-400 rounded-md text-sm text-blue-700">
+                <p class="font-semibold">計分方式說明：</p>
+                <ul class="list-disc list-inside ml-2">
+                    <li>完全不符合 (0分)</li>
+                    <li>不太符合 (1分)</li>
+                    <li>普通/不確定 (2分)</li>
+                    <li>有點符合 (3分)</li>
+                    <li>非常符合 (4分)</li>
+                </ul>
+            </div>
+        </header>
+
+        <!-- 測驗表單區塊 -->
+        <form id="quiz-form" class="space-y-8">
+            <!-- 題目將由 JavaScript 渲染到此處 -->
+        </form>
+
+        <!-- 提交按鈕 -->
+        <div id="submit-container" class="mt-12">
+            <button onclick="calculateScore(event)"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg transition duration-200 transform hover:scale-[1.01] focus:outline-none focus:ring-4 focus:ring-blue-500 focus:ring-opacity-50">
+                計算結果
+            </button>
+        </div>
+
+        <!-- 結果顯示區塊 -->
+        <div id="results-container" class="mt-12 hidden">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 text-center border-b pb-3">測驗結果</h2>
+            <div id="score-display" class="space-y-4">
+                <!-- 結果分數將顯示在這裡 -->
+            </div>
+            <div id="explanation-display" class="mt-8 p-6 bg-gray-100 rounded-xl shadow-inner">
+                <h3 class="text-xl font-semibold text-gray-700 mb-3">結果說明</h3>
+                <p class="text-gray-600">
+                    各類型得分範圍為 0~40 分。
+                    <ul class="list-disc list-inside ml-4 mt-2 text-sm space-y-1">
+                        <li>總和 0-6 分：較少展現此類策略</li>
+                        <li>總和 7-13 分：此策略對您具一定影響</li>
+                        <li>總和 14-20 分：此類策略已成為主要應對方式</li>
+                        <li>得分最高者，為您主要的內耗傾向人格類型。</li>
+                    </ul>
+                </p>
+            </div>
+            <button onclick="window.location.reload()"
+                class="w-full mt-8 bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-lg shadow transition duration-200 focus:outline-none">
+                重新測驗
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 測驗題目資料
+        const questions = [
+            // 類型代碼: F=討好型, H=高功能型, D=疏遠型, C=對抗型
+            { id: 1, text: "即使不想答應,也很難說『不』。", type: 'F' },
+            { id: 2, text: "我習慣壓下不安,把表現做好再說。", type: 'H' },
+            { id: 3, text: "我寧可一個人,也不想面對人際的複雜。", type: 'D' },
+            { id: 4, text: "我常常想:『如果我不夠好,就會被討厭。』", type: 'F' },
+            { id: 5, text: "我覺得如果不反抗,就會被踩在腳底。", type: 'C' },
+            { id: 6, text: "我很難信任別人,即使表面上裝得很親切。", type: 'D' },
+            { id: 7, text: "我習慣什麼事都靠自己,不輕易求助。", type: 'H' },
+            { id: 8, text: "當情緒來的時候,我寧可轉移注意力。", type: 'D' },
+            { id: 9, text: "我不喜歡被批評,會立刻想反擊或辯解。", type: 'C' },
+            { id: 10, text: "我常常覺得:『再撐一下就好』。", type: 'H' },
+            { id: 11, text: "我傾向懷疑權威或規則,認為它們限制人性。", type: 'C' },
+            { id: 12, text: "與人親近會讓我感到不自在或有壓力。", type: 'D' },
+            { id: 13, text: "我不太知道如何表達真正的需要與想法。", type: 'D' },
+            { id: 14, text: "就算累垮,我也會逼自己完成責任。", type: 'H' },
+            { id: 15, text: "被別人肯定的時候,我才覺得自己有價值。", type: 'F' },
+            { id: 16, text: "如果我不努力,就覺得自己沒有價值。", type: 'H' },
+            { id: 17, text: "當我感覺被冒犯時,我會直接表達不滿。", type: 'C' },
+            { id: 18, text: "我覺得依賴別人會讓自己變得很弱。", type: 'D' },
+            { id: 19, text: "我很容易感受到不公平,並為自己爭一口氣。", type: 'C' },
+            { id: 20, text: "我常常壓抑情緒,讓自己看起來『成熟懂事』。", type: 'F' },
+            { id: 21, text: "我常常覺得情緒沒有用,只會讓事情更糟。", type: 'D' },
+            { id: 22, text: "我總是先看別人眼色,再決定自己要做什麼。", type: 'F' },
+            { id: 23, text: "面對衝突,我會想要趕快解釋、彌補。", type: 'F' },
+            { id: 24, text: "別人問我在想什麼時,我會下意識說『沒事』。", type: 'D' },
+            { id: 25, text: "當我感覺被否定時,會立刻激起怒氣。", type: 'C' },
+            { id: 26, text: "遇到問題,我傾向自己處理,不說出來。", type: 'D' },
+            { id: 27, text: "我擔心關係會突然中斷,所以總是小心翼翼。", type: 'F' },
+            { id: 28, text: "我會不自覺微笑,來淡化自己真正的感受。", type: 'F' },
+            { id: 29, text: "我很怕別人失望,總會先考慮別人的期待。", type: 'F' },
+            { id: 30, text: "我討厭服從,寧願做出反方向的選擇。", type: 'C' },
+            { id: 31, text: "只要別人生氣,我就會懷疑是自己的錯。", type: 'F' },
+            { id: 32, text: "放鬆會讓我感到焦慮或罪惡。", type: 'H' },
+            { id: 33, text: "我常常覺得別人想控制我,讓我不舒服。", type: 'C' },
+            { id: 34, text: "我習慣假裝沒事,避免被人看穿。", type: 'D' },
+            { id: 35, text: "情緒對我來說,是浪費時間的東西。", type: 'H' },
+            { id: 36, text: "我會為了完成工作,犧牲休息與人際。", type: 'H' },
+            { id: 37, text: "我寧願當壞人,也不想讓別人有優越感。", type: 'C' },
+            { id: 38, text: "我說話常常帶刺,但我覺得這是真誠。", type: 'C' },
+            { id: 39, text: "我很怕自己看起來脆弱或沒能力。", type: 'H' },
+            { id: 40, text: "我總是在解決問題,而不是表達情緒。", type: 'H' },
+        ];
+
+        // 選項及分數對應表
+        const options = [
+            { text: "完全不符合", score: 0 },
+            { text: "不太符合", score: 1 },
+            { text: "普通/不確定", score: 2 },
+            { text: "有點符合", score: 3 },
+            { text: "非常符合", score: 4 },
+        ];
+
+        // 類型名稱對應
+        const typeMap = {
+            'F': { name: '討好型', color: 'type-F' },
+            'H': { name: '高功能型', color: 'type-H' },
+            'D': { name: '疏遠型', color: 'type-D' },
+            'C': { name: '對抗型', color: 'type-C' },
+        };
+
+        const quizForm = document.getElementById('quiz-form');
+        const resultsContainer = document.getElementById('results-container');
+        const scoreDisplay = document.getElementById('score-display');
+        const submitContainer = document.getElementById('submit-container');
+        const quizIntro = document.getElementById('quiz-intro');
+
+        /**
+         * 渲染測驗題目到網頁上
+         */
+        function renderQuiz() {
+            let html = '';
+            questions.forEach(q => {
+                html += `
+                    <div class="question-item p-4 sm:p-6 bg-white border border-gray-200 rounded-xl shadow-md">
+                        <p class="font-semibold text-gray-700 mb-4 text-lg">
+                            <span class="text-blue-600 font-extrabold mr-2">${q.id}.</span> ${q.text}
+                        </p>
+                        <div class="grid-options text-sm font-medium text-gray-600">
+                            ${options.map((opt, index) => `
+                                <div class="option-container h-full">
+                                    <input type="radio" id="q${q.id}o${index}" name="q${q.id}" value="${opt.score}" required>
+                                    <label for="q${q.id}o${index}" class="option-label border-blue-200 hover:bg-blue-50">
+                                        ${opt.text}
+                                    </label>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+            quizForm.innerHTML = html;
+        }
+
+        /**
+         * 計算並顯示測驗結果
+         * @param {Event} event 提交事件
+         */
+        function calculateScore(event) {
+            event.preventDefault();
+
+            // 檢查是否所有題目都已填答
+            let allAnswered = true;
+            const answers = {};
+            questions.forEach(q => {
+                const checkedRadio = document.querySelector(`input[name="q${q.id}"]:checked`);
+                if (!checkedRadio) {
+                    allAnswered = false;
+                    // 突出顯示未填答的題目 (可選)
+                    document.querySelector(`input[name="q${q.id}"]`).closest('.question-item').classList.add('border-red-500', 'bg-red-50');
+                } else {
+                    document.querySelector(`input[name="q${q.id}"]`).closest('.question-item').classList.remove('border-red-500', 'bg-red-50');
+                    answers[q.id] = parseInt(checkedRadio.value);
+                }
+            });
+
+            if (!allAnswered) {
+                // 使用自定義模態框或在頂部顯示錯誤消息 (避免使用 alert())
+                alert('請完成所有 40 道題目的填答！');
+                return;
+            }
+
+            // 初始化得分
+            const scores = { 'F': 0, 'H': 0, 'D': 0, 'C': 0 };
+
+            // 累加計分
+            questions.forEach(q => {
+                const score = answers[q.id];
+                const type = q.type;
+                scores[type] += score;
+            });
+
+            // 尋找最高得分類型
+            let highestScore = -1;
+            let highestType = '';
+
+            // 渲染結果
+            let resultsHtml = '';
+            Object.keys(scores).forEach(typeCode => {
+                const typeInfo = typeMap[typeCode];
+                const score = scores[typeCode];
+
+                if (score > highestScore) {
+                    highestScore = score;
+                    highestType = typeInfo.name;
+                }
+
+                resultsHtml += `
+                    <div class="p-4 sm:p-6 rounded-lg border-2 shadow-lg ${typeInfo.color} transition duration-300 transform hover:scale-[1.02]">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xl sm:text-2xl font-bold text-gray-800">${typeInfo.name}</span>
+                            <span class="text-3xl sm:text-4xl font-extrabold text-blue-800">${score}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // 顯示主要傾向
+            resultsHtml = `
+                <p class="text-center text-xl sm:text-2xl font-semibold text-gray-700 mb-6 p-3 bg-indigo-100 rounded-lg">
+                    您的主要內耗傾向類型是：<span class="text-indigo-600 font-extrabold">${highestType}</span>
+                </p>
+                ${resultsHtml}
+            `;
+
+            scoreDisplay.innerHTML = resultsHtml;
+
+            // 切換視圖
+            quizForm.classList.add('hidden');
+            submitContainer.classList.add('hidden');
+            quizIntro.classList.add('hidden');
+            resultsContainer.classList.remove('hidden');
+
+            // 滾動到結果區塊
+            resultsContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 頁面載入時執行渲染
+        window.onload = renderQuiz;
+    </script>
+</body>
+</html>
